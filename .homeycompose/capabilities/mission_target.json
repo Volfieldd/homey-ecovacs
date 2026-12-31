@@ -1,0 +1,9 @@
+{
+  "type": "string",
+  "title": {
+    "en": "Cible demandée"
+  },
+  "getable": true,
+  "setable": false,
+  "uiComponent": "sensor"
+}

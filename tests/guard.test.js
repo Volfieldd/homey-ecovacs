@@ -23,7 +23,7 @@ test('T50 diagnostic',()=>{
 test('no device',()=>assert.equal(diagnostic().V2,null));
 test('version and lock',()=>{
  const a=require('../app.json'),b=require('../.homeycompose/app.json');
- assert.equal(a.id,b.id);assert.equal(a.version,'0.2.0');
+ assert.equal(a.id,b.id);assert.equal(a.version,'0.5.0');
  assert.deepEqual(require('../package.json').dependencies,require('../package-lock.json').packages[''].dependencies);
 });
 

@@ -1,0 +1,13 @@
+{
+  "type": "number",
+  "title": {
+    "en": "Surface rapportée"
+  },
+  "getable": true,
+  "setable": false,
+  "uiComponent": "sensor",
+  "units": {
+    "en": "m²"
+  },
+  "decimals": 1
+}

@@ -4,5 +4,8 @@
   },
   "0.2.0": {
     "en": "Local room aliases and start confirmation for room Flows."
+  },
+  "0.5.0": {
+    "en": "Named rectangles, calibrated map editor, repeat cleaning and observed mission history."
   }
 }

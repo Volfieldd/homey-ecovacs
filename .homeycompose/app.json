@@ -1,6 +1,6 @@
 {
   "id": "com.volfieldd.ecovacs",
-  "version": "0.2.0",
+  "version": "0.5.0",
   "compatibility": ">=8.1.1",
   "sdk": 3,
   "name": {
@@ -53,6 +53,14 @@
     "saveAliases": {
       "method": "post",
       "path": "/aliases"
+    },
+    "editZone": {
+      "method": "post",
+      "path": "/editZone"
+    },
+    "floor": {
+      "method": "get",
+      "path": "/floor"
     }
   },
   "tags": {

@@ -298,7 +298,7 @@ class VacuumDevice extends Device {
 				if (!this.vacbot.is950type_V2()) {
 					this.vacbot.on('CleanReport', (cleanReport) => this.onCleanReport(cleanReport));
 				}
-				// this.vacbot.on('CleanLog', (cleanLog) => this.onCleanLog(cleanLog));
+				this.vacbot.on('CleanLog', logs => require('../../lib/history').logs(this,logs));
 				// this.vacbot.on('LastCleanLogs', (lastCleanLogs) => this.onLastCleanLogs(lastCleanLogs));
 				this.vacbot.on('CurrentStats', (currentStats) => this.onCurrentStats(currentStats));
 				// this.vacbot.on('onWorkProgressReport ', async (state) => this.log('onWorkProgressReport: ' + state)); // currently not supported, example: { clean: 24, dry: 0, wash: 0 }
@@ -463,6 +463,7 @@ class VacuumDevice extends Device {
 
 	// Not emitted for V2
 	onCleanReport(cleanReport){
+        if(cleanReport==='idle') require('../../lib/history').observe(this,{robot:'idle'});
         if (['auto','spotArea'].includes(cleanReport)) require('../../lib/rooms').observe(this,{robot:'cleaning'});
 		if (appdebug) { this.log('vacbot.on(CleanReport, ' + JSON.stringify(cleanReport) + ')'); }
 

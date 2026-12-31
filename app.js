@@ -18,6 +18,17 @@ class Deebot extends Homey.App {
 	// FLOW ACTIONS
 	// =======================================================================================================================================================================================	
 	async _initFlowActions() {
+        const zones=require('./lib/zones'), rooms=require('./lib/rooms');
+        for(const id of ['custom_rect','room_repeat']){
+          const rect=id==='custom_rect';
+          this.homey.flow.getActionCard(id)
+            .registerArgumentAutocompleteListener('target',async(q,{device})=>{
+              const options=rect?zones.list(device).map(({name,id})=>({name,id})):device.getAutocompleteZoneList(true);
+              return options.filter(o=>o.name.toLowerCase().includes(q.toLowerCase()));
+            })
+            .registerRunListener(async({device,target,passes})=>
+              rooms.start(device,rect?[]:[target],8000,Number(passes),rect?target.id:null));
+        }
 		this.homey.flow.getActionCard('clean').registerRunListener(async (args, state) => {
 			return await args.device.flowActionClean();
 		});

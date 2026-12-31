@@ -1,0 +1,13 @@
+{
+  "type": "number",
+  "title": {
+    "en": "Durée observée"
+  },
+  "getable": true,
+  "setable": false,
+  "uiComponent": "sensor",
+  "units": {
+    "en": "s"
+  },
+  "decimals": 1
+}

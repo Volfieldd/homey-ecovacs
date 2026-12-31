@@ -1,9 +1,10 @@
 <!doctype html>
 <html lang="fr"><head><meta charset="utf-8">
 <script src="/homey.js" data-origin="settings"></script>
+<script src="editor.js"></script><style>.coords{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:12px 0}input{width:100%;box-sizing:border-box;padding:8px}summary{cursor:pointer;margin:14px 0}button{margin:5px 0}</style>
 <style>body{font:16px system-ui;padding:12px}article{border:1px solid #8886;border-radius:12px;padding:14px;margin:12px 0}p{line-height:1.45}button{padding:10px 15px;border:0;border-radius:8px;background:#1561be;color:white}</style>
 </head><body>
-<h2>Ecovacs Enhanced · 0.2.0</h2>
+<h2>Ecovacs Enhanced · 0.5.0</h2>
 <p>Alias locaux pour les Flows. Laissez vide pour utiliser le nom Ecovacs. Les capacités indiquées proviennent du pilote. Aucun nettoyage ne sera lancé.</p>
 <button id="reload">Actualiser</button>
 <section id="results" aria-live="polite"></section>
@@ -46,6 +47,7 @@ function onHomeyReady(Homey) {
           };
           card.append(save,status);
         }
+        editor(Homey,card,d);
         box.append(card);
       });
     });
