@@ -418,6 +418,7 @@ class VacuumDevice extends Device {
 	}
 
 	onWorkState(workState){
+        require('../../lib/rooms').observe(this,workState);
 		if (appdebug) { this.log('vacbot.on(WorkState, ' + JSON.stringify(workState) + ')'); }
 
 		let lastRobotState = this.getCapabilityValue('state_device');
@@ -462,6 +463,7 @@ class VacuumDevice extends Device {
 
 	// Not emitted for V2
 	onCleanReport(cleanReport){
+        if (['auto','spotArea'].includes(cleanReport)) require('../../lib/rooms').observe(this,{robot:'cleaning'});
 		if (appdebug) { this.log('vacbot.on(CleanReport, ' + JSON.stringify(cleanReport) + ')'); }
 
 		let lastRobotState = this.getCapabilityValue('state_device');
@@ -1422,11 +1424,7 @@ class VacuumDevice extends Device {
 
     async flowActionCleanZones(args) {
         const choices = [1,2,3,4,5].map(i => args['zone0'+i]).filter(Boolean);
-        const ids = guard.rooms(this.getStoreValue('maps'), this.getStoreValue('areas'), choices);
-        if (!this.vacbot || !this.getAvailable()) throw Error('Robot indisponible');
-        const params = this.vacbot.is950type_V2() ? [ids, 1] : ['start', ids, 1];
-        if (!this.vacbot.run('SpotArea', ...params)) throw Error('Commande non transmise');
-        return true;
+        return require('../../lib/rooms').start(this, choices);
     }
 
     async flowActionSetCleanSpeed(value) {
@@ -1538,7 +1536,7 @@ class VacuumDevice extends Device {
 					if (onlyCurrentMap && !map.mapIsCurrentMap) { continue; }
 					list.push(
 						{
-							"name": map.name + ' - ' + area.name,
+							"name": (map.name || map.mapid) + ' - ' + (this.getStoreValue('aliases')?.[require('../../lib/rooms').key(area)] || area.name || 'Pièce '+area.zoneid) + ' (#'+area.zoneid+')',
 							"id": {
 								"id": area.mapid + '-' + area.zoneid,
 								"mapid": area.mapid,

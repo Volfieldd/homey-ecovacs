@@ -1,5 +1,8 @@
 {
   "0.1.0": {
     "en": "Independent fork with T50 diagnostics, explicit region and protected room commands."
+  },
+  "0.2.0": {
+    "en": "Local room aliases and start confirmation for room Flows."
   }
 }

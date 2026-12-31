@@ -3,8 +3,8 @@
 <script src="/homey.js" data-origin="settings"></script>
 <style>body{font:16px system-ui;padding:12px}article{border:1px solid #8886;border-radius:12px;padding:14px;margin:12px 0}p{line-height:1.45}button{padding:10px 15px;border:0;border-radius:8px;background:#1561be;color:white}</style>
 </head><body>
-<h2>Ecovacs Enhanced · 0.1.0</h2>
-<p>Diagnostic en lecture seule. Les capacités indiquées proviennent du pilote. Aucun nettoyage ne sera lancé.</p>
+<h2>Ecovacs Enhanced · 0.2.0</h2>
+<p>Alias locaux pour les Flows. Laissez vide pour utiliser le nom Ecovacs. Les capacités indiquées proviennent du pilote. Aucun nettoyage ne sera lancé.</p>
 <button id="reload">Actualiser</button>
 <section id="results" aria-live="polite"></section>
 <script>
@@ -24,6 +24,27 @@ function onHomeyReady(Homey) {
           const p=document.createElement('p'), v=d[key];
           p.textContent=label+' · '+(typeof v==='boolean'?(v?'oui':'non'):(v??'inconnu'));
           card.append(p);
+        }
+        const fields=d.rooms.map(row=>{
+          const label=document.createElement('label'),input=document.createElement('input');
+          label.textContent=row.map+' · '+row.name+' (#'+row.zone+')';
+          input.value=row.alias; input.placeholder=row.name; input.maxLength=64;
+          input.style.cssText='display:block;width:95%;padding:8px;margin:6px 0 16px';
+          label.append(input); card.append(label);
+          return {key:row.key,input};
+        });
+        if(fields.length){
+          const save=document.createElement('button'),status=document.createElement('p');
+          save.textContent='Enregistrer les alias';
+          save.onclick=()=>{
+            save.disabled=true;
+            const entries=fields.map(f=>({key:f.key,alias:f.input.value}));
+            Homey.api('POST','/aliases',{robot:d.robot,entries},err=>{
+              save.disabled=false;
+              status.textContent=err?(err.message || 'Erreur de sauvegarde'):'Alias enregistrés. Rouvrez la liste dans le Flow.';
+            });
+          };
+          card.append(save,status);
         }
         box.append(card);
       });
