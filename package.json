@@ -1,14 +1,20 @@
 {
   "dependencies": {
     "axios": "file:./lib/axios/axios-1.16.1.tgz",
-    "chalk": "^6.0.0",
-    "ecovacs-deebot": "github:RonnyWinkler/ecovacs-deebot.js#alpha-with-595",
-    "fixture-stdout": "^0.2.1",
-    "lzma": "^2.3.2",
-    "mqtt": "^5.15.2",
-    "uniqid": "^5.4.0"
+    "chalk": "4.1.2",
+    "ecovacs-deebot": "git+https://github.com/RonnyWinkler/ecovacs-deebot.js.git#888ea5b0f16cf0aedbcc2d38d06b865905e7bd54",
+    "fixture-stdout": "0.2.1",
+    "lzma": "2.3.2",
+    "mqtt": "5.16.1",
+    "uniqid": "5.4.0"
   },
   "overrides": {
     "axios": "$axios"
+  },
+  "name": "homey-ecovacs",
+  "version": "0.1.0",
+  "license": "GPL-3.0",
+  "scripts": {
+    "test": "node --test tests/*.test.js"
   }
 }

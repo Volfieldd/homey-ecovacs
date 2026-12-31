@@ -5,13 +5,15 @@
     Homey.emit("getAccount").then(function (settings) {
         if (settings){
             document.getElementById('email').value = settings.email; 
-            document.getElementById('password').value = settings.password; 
+            document.getElementById('country').value = settings.country || 'fr';
         }
     });
 
     function accountChanged(){
         let data = {
             "email": document.getElementById('email').value,
+            "country": document.getElementById('country').value.trim().toLowerCase(),
+            "remember": document.getElementById('remember').checked,
             "password": document.getElementById('password').value
         };
         Homey.emit("accountChanged", data).then(function (result) {
@@ -31,3 +33,7 @@
         <input id="password" class="homey-form-input" type="password" value="" oninput="accountChanged()"/>
     </div>
 </fieldset>
+
+<label>Pays du compte (code ISO)
+<input id="country" class="homey-form-input" maxlength="2" value="fr" oninput="accountChanged()"></label>
+<label><input id="remember" type="checkbox" onchange="accountChanged()"> Conserver le mot de passe dans Homey pour renouveler la connexion automatiquement. Sinon, utiliser Réparer à expiration du jeton.</label>

@@ -1,10 +1,10 @@
 {
-  "id": "com.ecovacs.deebot",
-  "version": "1.4.2",
+  "id": "com.volfieldd.ecovacs",
+  "version": "0.1.0",
   "compatibility": ">=8.1.1",
   "sdk": 3,
   "name": {
-    "en": "Ecovacs Deebot"
+    "en": "Ecovacs Enhanced"
   },
   "brandColor": "#0264F5",
   "description": {
@@ -16,11 +16,13 @@
   "contributors": {
     "developers": [
       {
+        "name": "Ronny Winkler"
+      },
+      {
         "name": "Sascha (mrbungle64)"
       }
     ],
-    "translators": [
-    ]
+    "translators": []
   },
   "category": [
     "appliances"
@@ -33,19 +35,11 @@
     "small": "/assets/images/small.png",
     "large": "/assets/images/large.png"
   },
-  "contributing": {
-    "donate": {
-      "paypal": {
-        "username": "winklerronny"
-      }
-    }
-  },
   "author": {
-    "name": "Ronny Winkler",
-    "email": "ronny.winkler@web.de"
+    "name": "Volfieldd"
   },
   "bugs": {
-    "url": "https://github.com/RonnyWinkler/homey.ecovacs/issues"
+    "url": "https://github.com/Volfieldd/homey-ecovacs/issues"
   },
   "api": {
     "getLogs": {
@@ -76,7 +70,5 @@
       "afbeelding"
     ]
   },
-  "homepage": "https://rwdevelopment.de/homeypro-apps/",
-  "source": "https://github.com/RonnyWinkler/homey.ecovacs",
-  "homeyCommunityTopicId": 158711
+  "source": "https://github.com/Volfieldd/homey-ecovacs"
 }

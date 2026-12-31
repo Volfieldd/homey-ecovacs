@@ -1,53 +1,35 @@
-<!DOCTYPE html>
-<html>
-    <head>
-        <link rel='stylesheet' href='settings.css'>
-        <script type="text/javascript" src="/homey.js" data-origin="settings"></script>
-        <script type="text/javascript" src="settings.js" data-origin="settings"></script>
-    </head>
-    <body>
-        <div class="div-body">
-            <div id="log">
-                <div class="div-log overflow" id="div-log">
-                    <div class="addScrollStyle nowrap" id="loglines">
-                        No logging to show yet
-                    </div>
-                </div>
-                <div class="div-buttons" id="div-buttons">
-                    <button class="button" id="btn_update" onclick="refreshLogs()">Refresh</button>
-                    <button class="button" id="btn_delete" onclick="deleteLogs()">Clear log</button>
-                    <button class="button" id="btn_settings" onclick="openSettings();">Log settings</button>
-                </div>
-            </div>
-            <div id="settings" class="hidden modal">
-                <fieldset>
-                    <legend>Deebot log settings</legend>
-                    <div>
-                        <input type="checkbox" id="appdebug" name="appdebug" onclick="checkboxAppDebug(this)">
-                        <label for="appdebug">Enable App Debug logging</label>
-                    </div>
-                    <div>
-                        <input type="checkbox" id="libdebug" name="libdebug" onclick="checkboxLibDebug(this)">
-                        <label for="libdebug">Enable Library Debug logging</label>
-                    </div>
-                    <div>
-                        <input type="checkbox" id="verbose" name="verbose" onclick="checkboxVerbose(this)">
-                        <label for="verbose">Enable verbose info</label>
-                    </div>
-                    <div>
-                        <input type="checkbox" id="wrap" name="wrap" onclick="checkboxWrap(this)">
-                        <label for="wrap">Wrap log lines</label>
-                    </div>
-                    <div>
-                        <input type="checkbox" id="autorefresh" name="autorefresh" onclick="checkboxAutoRefresh(this)">
-                        <label for="autorefresh">Auto refresh logs</label>
-                    </div>
-                    </br>
-                    <div class="right">
-                        <button class="button" id="savesettings">Close</button>
-                    </div>
-                </fieldset>
-            </div>
-        </div>
-    </body>
-</html>
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8">
+<script src="/homey.js" data-origin="settings"></script>
+<style>body{font:16px system-ui;padding:12px}article{border:1px solid #8886;border-radius:12px;padding:14px;margin:12px 0}p{line-height:1.45}button{padding:10px 15px;border:0;border-radius:8px;background:#1561be;color:white}</style>
+</head><body>
+<h2>Ecovacs Enhanced · 0.1.0</h2>
+<p>Diagnostic en lecture seule. Les capacités indiquées proviennent du pilote. Aucun nettoyage ne sera lancé.</p>
+<button id="reload">Actualiser</button>
+<section id="results" aria-live="polite"></section>
+<script>
+function onHomeyReady(Homey) {
+  const box = document.getElementById('results');
+  function refresh() {
+    Homey.api('GET','/getlogs',null,(err,list)=>{
+      box.replaceChildren();
+      if(err || !Array.isArray(list)) { box.textContent='Diagnostic indisponible'; return; }
+      if(!list.length) box.textContent='Ajoute un DEEBOT dans Appareils.';
+      list.forEach((d,i)=>{
+        const card=document.createElement('article');
+        const title=document.createElement('strong');
+        title.textContent=(d.T50ProOmni?'T50 Pro Omni':'DEEBOT')+' · '+(i+1);
+        card.append(title);
+        for(const [key,label] of Object.entries({classe:'Classe',V2:'Protocole V2',parPiece:'Par pièce',parCoordonnees:'Par coordonnées',cartes:'Cartes',pieces:'Pièces enregistrées'})){
+          const p=document.createElement('p'), v=d[key];
+          p.textContent=label+' · '+(typeof v==='boolean'?(v?'oui':'non'):(v??'inconnu'));
+          card.append(p);
+        }
+        box.append(card);
+      });
+    });
+  }
+  document.getElementById('reload').onclick=refresh;
+  Homey.ready();refresh();
+}
+</script></body></html>

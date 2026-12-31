@@ -14,7 +14,11 @@ const crypto = require('crypto');
 // const crypto = require("crypto");
 // const SYNC_INTERVAL = 1000 * 30;  // 5 seconds
 
+const guard = require('../../lib/guard');
 class VacuumDevice extends Device {
+    log() { /* Diagnostics via the allowlist in settings only. */ }
+    error() { super.error('Ecovacs device operation failed'); }
+
 
 	async onInit() {
 
@@ -47,7 +51,7 @@ class VacuumDevice extends Device {
 		}
 		catch(error){
 			this.error('Error: error.message ', error);
-			await this.setUnavailable(error.message).catch(this.error);
+			await this.setUnavailable('Connexion Ecovacs impossible. Utilisez Réparer.').catch(this.error);
 		}
 	}
 
@@ -123,7 +127,11 @@ class VacuumDevice extends Device {
 			this._refreshTimer = null;
 
 			try {
-				this.log('Refreshing Ecovacs token...');
+				if (!this.getStoreValue('password')) {
+                    const expires = Number(this.api.getTokenExpiry());
+                    if (expires > Date.now()) return this._scheduleTokenRefresh(Math.min(82800000, expires - Date.now() + 1000));
+                    return this.setUnavailable('Session expirée. Utilisez Réparer.');
+                }
 
 				await this.api.connect(
 					this.getStoreValue('email'),
@@ -134,7 +142,8 @@ class VacuumDevice extends Device {
 
 				// credentialsUpdated schedules the next normal refresh.
 			} catch (error) {
-				this.error('Ecovacs token refresh failed:', error);
+				if (error.name === 'DeviceVerificationRequired') return this.setUnavailable('Vérification requise. Utilisez Réparer.');
+                this.error('Ecovacs token refresh failed:', error);
 
 				if (error.cause) {
 					this.error('Original error:', error.cause);
@@ -152,11 +161,11 @@ class VacuumDevice extends Device {
 		this.log('Vacuum has been added');
 
 		// let data = this.getData();
-		this.log('Device ID: ' + this.getStoreValue('deviceId') + ' email: ' + this.getStoreValue('email'));
-		this.log("Device details: " + JSON.stringify(this.getStoreValue('vacuum')));
+
+
 		
 		try{
-			this.api = await ecovacsApi.getApi(this.getStoreValue('deviceId'));
+			this.api = await ecovacsApi.getApi(this.getStoreValue('deviceId'), this.getStoreValue('country') || 'fr');
 
 			// Variant using the auth token to login
 			// store auth token if changed
@@ -178,7 +187,7 @@ class VacuumDevice extends Device {
 
 					this._scheduleTokenRefresh(delay);
 
-					await this.setStoreValue('api', this.api);
+					await this.setStoreValue('api', guard.credentials(this.api));
 				} catch (error) {
 					this.error('credentialsUpdated failed:', error);
 
@@ -199,7 +208,7 @@ class VacuumDevice extends Device {
 				});
 			}
 			catch(error){
-				this.log('credentials not valid, connect with user/password');
+				if (!this.getStoreValue('password')) throw Error('Réparer la connexion Ecovacs');
 				// await this.api.connect( this.getStoreValue('email'), ecovacsApi.getPasswordHash(this.getStoreValue('password')) );
 				await this.api.connect( this.getStoreValue('email'), this.getStoreValue('password') );
 			}
@@ -228,7 +237,7 @@ class VacuumDevice extends Device {
 		}
 		catch(error){
 			this.log('Error initializing vacbot: ' + error);
-			this.log("Device: " + JSON.stringify(this.getStoreValue('vacuum')));
+
 			throw error;
 		}
 
@@ -842,7 +851,7 @@ class VacuumDevice extends Device {
 		}
 	}
 
-	onMapSet(mapset){
+	async onMapSet(mapset){
 		// if (appdebug) { this.log('vacbot.on(MapSet_V2, ' + JSON.stringify(mapset) + ')'); }
 		if (appdebug) { this.log('vacbot.on(MapSet_V2): ' + mapset.mid); }
 
@@ -856,14 +865,14 @@ class VacuumDevice extends Device {
 			return;
 		}
 
-		let areas = this.getStoreValue('areas');
-		areas = areas.filter(item => item.mapid !== mapset.mid);
+		let areas = this.getStoreValue('areas') || [];
+		areas = areas.filter(item => String(item.mapid) !== String(mapset.mid));
 
 		for (const subset of mapset['subsets']) {
 			areas.push(
 				{
 					mapid: mapset.mid,
-					name: subset.name,
+					name: subset.name || ('Pièce ' + subset.mssid),
 					zoneid: subset.mssid,
 					id: mapset.mid + subset.mssid,
 					spotPosition: subset.spotPosition // Format "-3425,975"
@@ -871,15 +880,9 @@ class VacuumDevice extends Device {
 					// boundaries: this.convertBoundaries(area.mapSpotAreaBoundaries),
 				}
 			);
-			this.setStoreValue('areas', areas).catch((error) => { this.error('Error: ' + error); });
-		}
-		if (appdebug) { this.log("MapAreas: ", JSON.stringify(areas)); }
-		// var areasPrint = areas;
-		// areasPrint.forEach(area => delete area.toto);
-		// areasPrint.forEach(area => delete area.boundaries);
-		// if (appdebug) { this.log(JSON.stringify(areasPrint)); }
-
-		this.vacbot.run('GetMapInfo', mapset.mid);
+			}
+        await this.setStoreValue('areas', areas);
+        this.vacbot.run('GetMapInfo', mapset.mid);
 	}
 
 	async onMapImage(mapImage){
@@ -1409,33 +1412,24 @@ class VacuumDevice extends Device {
 		this.vacbot.run('WashingStop');		
 	}
 
-	async flowActionRawCommand(command) {
-		if (appdebug) { this.log('flowActionRawCommand(' + command + ')'); }
-		this.vacbot.run(command);
-	}
+	async flowActionRawCommand() {
+        throw Error('Commandes brutes désactivées');
+    }
 
-	async flowActionCleanZone(zone) {
-		if (appdebug) { this.log('flowActionCleanZone(' + JSON.stringify(zone) + ')'); }
-		this.vacbot.run('SpotArea', zone.id.zoneid, 1);
-		// await this.vacbot.run('FreeCLean', '1,' + zone.id.zoneid, 1);
-	}
+    async flowActionCleanZone(zone) {
+        return this.flowActionCleanZones({zone01: zone});
+    }
 
-	async flowActionCleanZones(args) {
-		if (appdebug) { this.log('flowActionCleanZonea(' + JSON.stringify(args) + ')'); }
-		const zones = [
-			args.zone01?.id.zoneid,
-			args.zone02?.id.zoneid,
-			args.zone03?.id.zoneid,
-			args.zone04?.id.zoneid,
-			args.zone05?.id.zoneid
-		]
-		.filter(id => id != null)
-		.join(',');
-		this.vacbot.run('SpotArea', zones, 1);
-		// await this.vacbot.run('FreeCLean', '1,' + zone.id.zoneid, 1);
-	}
+    async flowActionCleanZones(args) {
+        const choices = [1,2,3,4,5].map(i => args['zone0'+i]).filter(Boolean);
+        const ids = guard.rooms(this.getStoreValue('maps'), this.getStoreValue('areas'), choices);
+        if (!this.vacbot || !this.getAvailable()) throw Error('Robot indisponible');
+        const params = this.vacbot.is950type_V2() ? [ids, 1] : ['start', ids, 1];
+        if (!this.vacbot.run('SpotArea', ...params)) throw Error('Commande non transmise');
+        return true;
+    }
 
-	async flowActionSetCleanSpeed(value) {
+    async flowActionSetCleanSpeed(value) {
 		if (appdebug) { this.log('flowActionSetFanSpeed(' + value + ')'); }
 		this.vacbot.run('SetCleanSpeed', value);		
 	}
@@ -1534,8 +1528,8 @@ class VacuumDevice extends Device {
 	// FLOW AUTOCOMPLETE
 	// =======================================================================================================================================================================================	
 	getAutocompleteZoneList(onlyCurrentMap=false){
-		let areas = this.getStoreValue('areas');
-		let maps = this.getStoreValue('maps');
+		let areas = this.getStoreValue('areas') || [];
+		let maps = this.getStoreValue('maps') || [];
 
 		let list = [];
 		for (const map of maps) {
@@ -1559,7 +1553,7 @@ class VacuumDevice extends Device {
 	}
 
 	getAutocompleteMapList(){
-		let maps = this.getStoreValue('maps');
+		let maps = this.getStoreValue('maps') || [];
 		let list = [];
 		for (const map of maps) {
 			list.push(

@@ -1,4 +1,5 @@
 'use strict';
+const {credentials} = require('../../lib/guard');
 
 const { Driver }	= require('homey');
 const { randomUUID } = require('node:crypto');
@@ -12,8 +13,8 @@ const VacuumDevice = require('./device');
 class VacuumDriver extends Driver {
 
 	async onInit() {
-		this.log('Driver Vacuum has been initialized');
-		this.log('appdebug: ' + appdebug)
+
+
 	}
 
 	onMapDeviceClass(device) {
@@ -23,28 +24,25 @@ class VacuumDriver extends Driver {
 	async onPair(session) {
 		this.accountData = {
 			email: '',
-			password: '',
+			password: '', country: 'fr', remember: false,
 			deviceId: await this.createDeviceId()
 		};
 
 		let devices = this.getDevices();
 		if (devices != undefined && devices.length > 0) {
 			this.accountData.email = devices[0].getStoreValue('email');
-			this.accountData.password = devices[0].getStoreValue('password');
 		}
 
-		this.deviceApi = null; 
+		this.deviceApi = null;
 
 		session.setHandler("accountChanged", async (data) => {
             return await this.onAccountChanged(data);
         });
 
         session.setHandler("getAccount", async () => {
-            this.log("getAccount:");
-            if (process.env.DEBUG === '1'){
-                this.log(this.accountData);
-            }
-            return this.accountData;
+
+
+            return {email:this.accountData.email, country:this.accountData.country};
         });
 
 		session.setHandler("pincode", async (pincode) => {
@@ -61,35 +59,31 @@ class VacuumDriver extends Driver {
 	}
 
 	async onRepair(session, device) {
-		this.log('Repairing'); 
+
 
 		this.accountData = {
 			email: '',
-			password: '',
+			password: '', country: 'fr', remember: false,
 			deviceId: await this.createDeviceId() //device.getStoreValue('deviceId')
 		};
 		if (device.getStoreValue('email')) {
 			this.accountData.email = device.getStoreValue('email');
 		}
-		if (device.getStoreValue('password')) {
-			this.accountData.password = device.getStoreValue('password');
-		}
+		this.accountData.country = device.getStoreValue('country') || 'fr';
 		// if (typeof this.accountData.deviceId != 'string' || this.accountData.deviceId.length == 0) {
 		// 	this.accountData.deviceId = await this.createDeviceId();
 		// }
 
-		this.deviceApi = null; 
+		this.deviceApi = null;
 
 		session.setHandler("accountChanged", async (data) => {
             return await this.onAccountChanged(data);
         });
 
         session.setHandler("getAccount", async () => {
-            this.log("getAccount:");
-            if (process.env.DEBUG === '1'){
-                this.log(this.accountData);
-            }
-            return this.accountData;
+
+
+            return {email:this.accountData.email, country:this.accountData.country};
         });
 
 		session.setHandler("pincode", async (pincode) => {
@@ -107,21 +101,21 @@ class VacuumDriver extends Driver {
 	}
 
 	async onAccountChanged(data){
-        this.log("onAccountChanged()");
-        if (process.env.DEBUG === '1'){
-            this.log(data);
-        }
+
+
         if (data.email){
             this.accountData.email = data.email;
         }
-        if (data.password){
+        this.accountData.country = data.country || 'fr';
+        this.accountData.remember = data.remember === true;
+        if (typeof data.password === 'string'){
             this.accountData.password = data.password;
         }
         return true;
     }
 
 	async onPincode(session, pincode){
-        this.log("onPincode()");
+
 		// The pincode is given as an array of the filled in values
 		let code = pincode.join("");
 		try{
@@ -129,24 +123,24 @@ class VacuumDriver extends Driver {
 			return true;
 		}
 		catch (error){
-			this.log(error);
-			this.log('Invalid or expired code - please try again.');
-			throw error;
+
+
+			throw Error('Code invalide ou expiré');
 		}
 	}
 
 	async onShowView(session, view){
 		if (view === 'check_account') {
-			this.log("onShowView(check_account), deviceId: " + this.accountData.deviceId + ", email: " + this.accountData.email);
+
 
 			try{
-				this.deviceApi = await ecovacsApi.getApi(this.accountData.deviceId);
+				this.deviceApi = await ecovacsApi.getApi(this.accountData.deviceId, this.accountData.country);
 				// await this.deviceApi.connect(this.accountData.email, ecovacsApi.getPasswordHash(this.accountData.password));
 				await this.deviceApi.connect(this.accountData.email, this.accountData.password);
 				await session.showView("list_devices");
 			}
 			catch(error){
-				this.log ("onShowView check_account error: " + error);
+
 				if (!(error.name === 'DeviceVerificationRequired')) {
 					await session.showView("account_error");
 				}
@@ -160,7 +154,7 @@ class VacuumDriver extends Driver {
 
 	async onListDevices(){
 		let devicesList = await this.deviceApi.devices();
-		this.log('onListDevices(): Deebot devices: ' + JSON.stringify(devicesList));
+
 		let devices = devicesList
 			.filter((device) => device.product_category === 'DEEBOT')
 			.map((device) => {
@@ -171,23 +165,28 @@ class VacuumDriver extends Driver {
 					},
 					store: {
 						deviceId: this.accountData.deviceId,
-						api: this.deviceApi,
+						api: credentials(this.deviceApi),
+                        country: this.accountData.country,
 						geo: this.deviceApi.continent,
 						vacuum: device,
 						email: this.accountData.email,
-						password: this.accountData.password
+						password: this.accountData.remember ? this.accountData.password : null
 					}
 				};
 			});
-		return devices;
+		this.accountData.password = '';
+        return devices;
 	}
 
 	async onUpdateDevice(session, device){
 		await device.setStoreValue('email', this.accountData.email);
-		await device.setStoreValue('password', this.accountData.password);
+		await device.setStoreValue('password', this.accountData.remember ? this.accountData.password : null);
+        await device.setStoreValue('country', this.accountData.country);
+        await device.setStoreValue('geo', this.deviceApi.continent);
 		await device.setStoreValue('deviceId', this.accountData.deviceId);
-		await device.setStoreValue('api', this.deviceApi);
-		await device.onInit();
+		await device.setStoreValue('api', credentials(this.deviceApi));
+		this.accountData.password = '';
+        await device.onInit();
 		await session.done();
 	}
 
@@ -209,4 +208,3 @@ class VacuumDriver extends Driver {
 }
 
 module.exports = VacuumDriver;
-
